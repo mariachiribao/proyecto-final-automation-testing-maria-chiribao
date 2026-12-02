@@ -1,0 +1,48 @@
+{
+  "auth": {
+    "username": "admin",
+    "password": "password123"
+  },
+  "create_bookings": [
+    {
+      "id": "reserva_estandar",
+      "payload": {
+        "firstname": "Maria",
+        "lastname": "Chiribao",
+        "totalprice": 250,
+        "depositpaid": true,
+        "bookingdates": {
+          "checkin": "2026-06-01",
+          "checkout": "2026-06-07"
+        },
+        "additionalneeds": "Breakfast"
+      }
+    },
+    {
+      "id": "reserva_sin_deposito",
+      "payload": {
+        "firstname": "Lucas",
+        "lastname": "Gomez",
+        "totalprice": 120,
+        "depositpaid": false,
+        "bookingdates": {
+          "checkin": "2026-07-10",
+          "checkout": "2026-07-12"
+        },
+        "additionalneeds": "Late Checkout"
+      }
+    }
+  ],
+  "update_booking": {
+    "firstname": "Maria",
+    "lastname": "Chiribao",
+    "totalprice": 320,
+    "depositpaid": true,
+    "bookingdates": {
+      "checkin": "2026-06-01",
+      "checkout": "2026-06-10"
+    },
+    "additionalneeds": "Breakfast and Parking"
+  },
+  "non_existent_id": 99999999
+}
