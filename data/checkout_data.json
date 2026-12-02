@@ -1,0 +1,33 @@
+{
+  "valid_checkout": {
+    "product_name": "Sauce Labs Backpack",
+    "expected_price": "$29.99",
+    "first_name": "Maria",
+    "last_name": "Chiribao",
+    "postal_code": "11000",
+    "expected_confirmation": "Thank you for your order!"
+  },
+  "invalid_checkout": [
+    {
+      "id": "falta_nombre",
+      "first_name": "",
+      "last_name": "Chiribao",
+      "postal_code": "11000",
+      "expected_error": "Error: First Name is required"
+    },
+    {
+      "id": "falta_apellido",
+      "first_name": "Maria",
+      "last_name": "",
+      "postal_code": "11000",
+      "expected_error": "Error: Last Name is required"
+    },
+    {
+      "id": "falta_codigo_postal",
+      "first_name": "Maria",
+      "last_name": "Chiribao",
+      "postal_code": "",
+      "expected_error": "Error: Postal Code is required"
+    }
+  ]
+}
