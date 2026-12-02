@@ -1,174 +1,198 @@
-# Proyecto de Automatización de Pruebas Web - SauceDemo
+# Framework de Automatización de Pruebas — Proyecto Final Integrador
 
-Este proyecto implementa la automatización de flujos básicos de navegación y comercio electrónico sobre el sitio de práctica [SauceDemo](https://www.saucedemo.com/) utilizando **Python**, **Selenium WebDriver** y el framework de pruebas **Pytest**.
+## Propósito del Proyecto
+
+Este proyecto implementa un **framework integral de automatización de pruebas** en Python que combina:
+
+* **Pruebas funcionales de Interfaz de Usuario (UI)** sobre [SauceDemo](https://www.saucedemo.com/) aplicando el patrón **Page Object Model (POM)**, esperas explícitas y pruebas parametrizadas con fuentes de datos externas (**JSON** y **CSV**).
+* **Pruebas de API REST** sobre [Restful-Booker](https://restful-booker.herokuapp.com/) utilizando la librería **Requests**, cubriendo métodos `GET`, `POST`, `PUT` y `DELETE`, validaciones de esquema/estado (éxito y error) y un flujo completo de **encadenamiento de peticiones**.
+* **Reportes HTML autocontenidos** con **capturas de pantalla automáticas ante fallos** incrustadas en el reporte, **logging estructurado** y ejecución continua mediante **GitHub Actions**.
+
+Cada prueba se ejecuta de forma **totalmente independiente** (`scope="function"`), asegurando que la falla de un caso no afecte a los demás.
 
 ---
 
-## Tecnologías y Librerías
+## Tecnologías Utilizadas
 
-- **Lenguaje:** [Python](https://www.python.org/) (3.10+)
-- **Automatización de Navegador:** [Selenium WebDriver](https://www.selenium.dev/) (4.x)
-- **Framework de Testing:** [Pytest](https://pytest.org/)
-- **Gestión de Drivers:** [WebDriver Manager](https://github.com/SergeyPirogov/webdriver_manager) / Selenium Manager
-- **Reportes:** [Pytest-HTML](https://pytest-html.readthedocs.io/)
-- **Control de Versiones:** Git y GitHub
+* **Lenguaje:** Python 3.10+
+* **Framework de Testing:** [Pytest](https://pytest.org/)
+* **Automatización Web (UI):** [Selenium WebDriver](https://www.selenium.dev/) (4.x) + Selenium Manager / WebDriver Manager
+* **Pruebas de API REST:** [Requests](https://requests.readthedocs.io/)
+* **Reportes Visuales:** [pytest-html](https://pytest-html.readthedocs.io/) (`--self-contained-html`)
+* **Logging:** Módulo estándar `logging` de Python (consola, archivo y reporte HTML)
+* **Control de Versiones & CI/CD:** Git, GitHub y GitHub Actions
 
 ---
 
 ## Estructura del Proyecto
 
-El código está organizado de manera modular separando la lógica de pruebas de las funciones auxiliares y localizadores:
-
 ```text
-Pre-entrega-automation-2026/
-├── conftest.py              # Configuración global y ciclo de vida de fixtures (WebDriver)
-├── pytest.ini               # Parámetros de ejecución de Pytest y generación de reportes
-├── requirements.txt         # Dependencias del proyecto
-├── README.md                # Documentación detallada del proyecto
-├── .gitignore               # Exclusión de entornos virtuales, cachés y temporales
-├── reports/                 # Directorio de reportes y evidencias generadas
-│   ├── reporte.html         # Reporte visual HTML de la ejecución de tests
-│   └── screenshots/         # Evidencias fotográficas (capturas de pantalla)
-│       ├── 01_login_exitoso.png
-│       ├── 02_navegacion_inventario.png
-│       ├── 03_producto_agregado.png
-│       └── 04_producto_en_carrito.png
+proyecto-final-automation-testing-maria-chiribao/
+├── .github/
+│   └── workflows/
+│       └── tests.yml                  # Pipeline CI/CD en GitHub Actions (artefactos)
+├── data/                              # Fuentes externas de datos para parametrización
+│   ├── api_bookings.json              # Credenciales y payloads para pruebas de API
+│   ├── checkout_data.json             # Datos de checkout (flujo E2E y negativos)
+│   ├── login_data.json                # Usuarios válidos e inválidos / bloqueados
+│   └── productos.csv                  # Catálogo parametrizado de productos (CSV)
+├── logs/
+│   └── execution.log                  # Log detallado generado en cada ejecución
+├── pages/                             # Patrón Page Object Model (UI)
+│   ├── base_page.py                   # Clase base con esperas explícitas y acciones comunes
+│   ├── login_page.py                  # Pantalla de autenticación
+│   ├── inventory_page.py              # Catálogo, ordenamiento, carrito y logout
+│   ├── cart_page.py                   # Carrito de compras y eliminación de ítems
+│   └── checkout_page.py               # Checkout Step 1, Step 2 (Overview) y Confirmación
+├── reports/
+│   ├── reporte.html                   # Reporte HTML interactivo generado por pytest-html
+│   └── screenshots/                   # Capturas automáticas ante fallos (FAIL_<test>_<fecha>.png)
 ├── tests/
-│   └── test_saucedemo.py    # Suite de pruebas automatizadas (Fases 1, 2 y 3)
-└── utils/
-    └── helpers.py           # Funciones auxiliares, esperas explícitas, localizadores y screenshots
+│   ├── api/
+│   │   ├── conftest.py                # Fixtures de cliente HTTP y token de autenticación
+│   │   └── test_bookings_api.py       # Pruebas GET, POST, PUT, DELETE, 404/403 y encadenamiento
+│   └── ui/
+│       ├── conftest.py                # Fixture de sesión autenticada independiente
+│       ├── test_login.py              # Login exitoso y escenarios negativos (JSON)
+│       ├── test_inventory.py          # Catálogo, elementos UI, ordenamiento y logout
+│       ├── test_cart.py               # Adición (CSV) y eliminación de productos en carrito
+│       └── test_checkout.py           # Compra completa E2E y validaciones negativas (JSON)
+├── utils/
+│   ├── api_client.py                  # Cliente REST con Session, reintentos y logging
+│   ├── data_loader.py                 # Lectores de archivos JSON y CSV
+│   ├── helpers.py                     # Constantes globales y utilidades de screenshots
+│   └── logger.py                      # Configuración centralizada de logging
+├── conftest.py                        # Fixture driver (function), --headless y hook de fallos
+├── pytest.ini                         # Configuración de Pytest, marcadores, HTML y logs
+├── requirements.txt                   # Dependencias del proyecto
+└── README.md                          # Documentación completa
 ```
 
-### Descripción de Módulos
-
-1. **`utils/helpers.py`**:
-   - **Localizadores (Locators):** Centraliza tuplas `(By, Selector)` para campos de login, elementos de inventario, botones, menús y carrito de compras.
-   - **Esperas Explícitas:** Funciones como `esperar_elemento_visible`, `esperar_elemento_clickeable` y `esperar_url_contiene` mediante `WebDriverWait` y `expected_conditions`, evitando esperas estáticas (`time.sleep`).
-   - **Funciones de Negocio:** Encapsula acciones como `realizar_login`, `obtener_datos_primer_producto`, `agregar_primer_producto_al_carrito`, `obtener_contador_carrito`, etc.
-   - **Manejo de StaleElementReference:** Maneja dinámicamente los cambios de estado en el DOM al interactuar con botones React.
-
-2. **`tests/test_saucedemo.py`**:
-   - Contiene la clase de pruebas `TestSauceDemoAutomation`.
-   - Implementa assertions con mensajes descriptivos ante fallos.
-   - Permite ejecución encadenada en una misma sesión o ejecución independiente por test.
-
-3. **`conftest.py`**:
-   - Provee la fixture `driver` con alcance a nivel de módulo (`scope="module"`).
-   - Configura opciones del navegador (maximizada, supresión de barras informativas y notificaciones).
-   - Garantiza el cierre limpio (`driver.quit()`) al finalizar la suite.
-
-4. **`pytest.ini`**:
-   - Configura salida verbosa (`-v -s`) y genera automáticamente el reporte HTML interactivo en `reports/reporte.html`.
-
 ---
 
-## Casos de Prueba Implementados
+## Cobertura de Casos de Prueba
 
-### Fase 1: Automatización de Login (`test_01_automatizacion_login`)
-- **Objetivo:** Verificar el acceso seguro y la redirección a la página de inventario.
-- **Acciones:**
-  1. Navegar a `https://www.saucedemo.com/`.
-  2. Ingresar usuario válido (`standard_user`) y contraseña (`secret_sauce`).
-  3. Clic en el botón **Login**.
-- **Criterios y Validaciones Mínimas:**
-  - Redirección con espera explícita a la URL que contenga `/inventory.html`.
-  - Título de la pestaña de navegación igual a `"Swag Labs"`.
-  - Encabezado visible de la sección igual a `"Products"`.
+### 1. Pruebas de UI — SauceDemo (18 ejecuciones independientes)
 
----
-
-### Fase 2: Caso de Prueba de Navegación (`test_02_caso_navegacion_inventario`)
-- **Objetivo:** Verificar la integridad visual y funcional del catálogo de productos.
-- **Acciones y Validaciones:**
-  1. Validar título de página y de sección.
-  2. Verificar que existan productos visibles en el catálogo (`len(productos) > 0`).
-  3. **Listar primer producto:** Extraer, imprimir y validar el nombre y precio del primer producto (`Sauce Labs Backpack` - `$29.99`).
-  4. **Validación de interfaz:** Comprobar la visibilidad de elementos clave:
-     - Botón de menú lateral hamburguesa (`#react-burger-menu-btn`).
-     - Selector desplegable de filtros y ordenamiento (`.product_sort_container`).
-     - Icono/enlace del carrito de compras (`.shopping_cart_link`).
-
----
-
-### Fase 3: Interacción con Productos y Carrito (`test_03_caso_carrito_compras`)
-- **Objetivo:** Validar el flujo de adición de un artículo al carrito y su persistencia.
-- **Acciones y Validaciones:**
-  1. Clic en el botón **Add to cart** del primer producto del inventario.
-  2. Validar que el botón cambie su texto a `"Remove"`.
-  3. Validar que el contador numérico (badge) del carrito se incremente a `"1"`.
-  4. Navegar a la página del carrito (`/cart.html`).
-  5. Comprobar que el producto agregado figure en el carrito y que su **nombre** y **precio** coincidan con los del catálogo.
-
----
-
-## Datos de Prueba (SauceDemo Credentials)
-
-| Usuario | Contraseña | Descripción / Comportamiento |
+| Módulo | Caso de Prueba | Tipo / Datos Externos |
 | :--- | :--- | :--- |
-| `standard_user` *(Usado)* | `secret_sauce` | Usuario estándar funcional |
-| `locked_out_user` | `secret_sauce` | Usuario bloqueado (muestra mensaje de error) |
-| `problem_user` | `secret_sauce` | Usuario con problemas de renderizado de imágenes |
-| `performance_glitch_user` | `secret_sauce` | Usuario con retardo deliberado de respuesta |
-| `error_user` | `secret_sauce` | Usuario que dispara errores en acciones |
-| `visual_user` | `secret_sauce` | Usuario con desalineaciones visuales intencionales |
+| `tests/ui/test_login.py` | `test_login_exitoso` | Positivo / Smoke (`data/login_data.json`) |
+| `tests/ui/test_login.py` | `test_login_credenciales_invalidas` (4 casos) | Negativo parametrizado (`data/login_data.json`: bloqueado, password erróneo, campos vacíos) |
+| `tests/ui/test_inventory.py` | `test_navegacion_catalogo_y_elementos_ui` | Positivo / Smoke (títulos, productos, menú, filtros, carrito) |
+| `tests/ui/test_inventory.py` | `test_ordenamiento_productos` (3 casos) | Parametrizado (`lohi`, `hilo`, `za`) |
+| `tests/ui/test_inventory.py` | `test_logout_exitoso` | Positivo (menú hamburguesa → logout) |
+| `tests/ui/test_cart.py` | `test_agregar_producto_al_carrito` (3 casos) | Parametrizado desde CSV (`data/productos.csv`) |
+| `tests/ui/test_cart.py` | `test_remover_producto_desde_carrito` | Positivo (verificar carrito vacío tras eliminar) |
+| `tests/ui/test_checkout.py` | `test_checkout_flujo_completo_e2e` | E2E completo (`data/checkout_data.json`, valida subtotal + tax = total y confirmación) |
+| `tests/ui/test_checkout.py` | `test_checkout_campos_obligatorios_negativo` (3 casos) | Negativo parametrizado (`data/checkout_data.json`: falta nombre, apellido o código postal) |
+
+### 2. Pruebas de API — Restful-Booker (7 ejecuciones independientes)
+
+| Caso de Prueba | Métodos HTTP | Validaciones Principales |
+| :--- | :---: | :--- |
+| `test_get_listar_reservas` | `GET` | HTTP 200, respuesta lista JSON no vacía, presencia de `bookingid` entero |
+| `test_post_crear_reserva` (2 casos) | `POST`, `DELETE` | Parametrizado desde `data/api_bookings.json`, HTTP 200, estructura JSON completa, limpieza |
+| `test_delete_reserva_autenticado` | `POST`, `DELETE`, `GET` | Eliminación autenticada (HTTP 201) y confirmación de borrado (HTTP 404) |
+| `test_get_reserva_inexistente_retorna_404` | `GET` | Escenario negativo: recurso inexistente devuelve HTTP 404 |
+| `test_delete_sin_autenticacion_retorna_403` | `POST`, `DELETE` | Escenario negativo: eliminación sin token devuelve HTTP 403 |
+| `test_flujo_encadenado_crud_completo` | `POST → POST → GET → PUT → DELETE → GET` | **Encadenamiento completo**: token → crear reserva → consultar → actualizar → eliminar → verificar 404 |
 
 ---
 
-## Guía de Instalación y Ejecución
+## Cómo Instalar las Dependencias
 
 ### 1. Prerrequisitos
-- Tener instalado **Python 3.10+**.
-- Tener instalado el navegador **Google Chrome**.
+* **Python 3.10 o superior**
+* **Google Chrome** instalado
+* **Git**
 
-### 2. Configuración del Entorno Virtual
-
-En la raíz del proyecto (`Pre-entrega-automation-2026`), ejecuta en tu terminal:
+### 2. Clonar el repositorio y crear el entorno virtual
 
 ```powershell
+git clone https://github.com/mariachiribao/proyecto-final-automation-testing-maria-chiribao.git
+cd proyecto-final-automation-testing-maria-chiribao
+
 # Crear entorno virtual
 python -m venv .venv
 
-# Activar entorno virtual
-# En Windows (PowerShell):
+# Activar entorno virtual en Windows (PowerShell):
 .\.venv\Scripts\Activate.ps1
 
-# En Windows (CMD):
-.\.venv\Scripts\activate.bat
-
-# En Linux / macOS:
+# Activar entorno virtual en Linux / macOS:
 source .venv/bin/activate
 ```
 
-### 3. Instalar Dependencias
+### 3. Instalar dependencias
 
 ```powershell
+pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Ejecución de las Pruebas
+---
+
+## Cómo Ejecutar las Pruebas
+
+La configuración en `pytest.ini` genera automáticamente el reporte HTML y muestra logs en vivo:
 
 ```powershell
-# Ejecutar toda la suite de pruebas y generar reporte HTML
+# Ejecutar toda la suite completa (UI con navegador visible + API)
 pytest
 
-# Ejecutar con salida detallada por consola
-pytest -v -s
+# Ejecutar toda la suite en modo headless (sin abrir ventana de Chrome)
+pytest --headless
 
-# Ejecutar una fase o prueba específica:
-pytest -k test_01_automatizacion_login
-pytest -k test_02_caso_navegacion_inventario
-pytest -k test_03_caso_carrito_compras
+# Ejecutar únicamente pruebas de UI
+pytest -m ui --headless
+
+# Ejecutar únicamente pruebas de API
+pytest -m api
+
+# Ejecutar solo pruebas de humo (smoke), negativas o E2E
+pytest -m smoke --headless
+pytest -m negative --headless
+pytest -m e2e --headless
 ```
 
-### 5. Ver el Reporte de Pruebas y Evidencias Visuales
+---
 
-Al finalizar la ejecución, se genera un reporte visual en la carpeta `reports/` junto con las capturas de pantalla de cada fase:
-- **Reporte HTML:** `reports/reporte.html`
-- **Capturas de evidencia:** Carpeta `reports/screenshots/`
-  - `01_login_exitoso.png`: Validación visual de acceso y redirección a `/inventory.html`.
-  - `02_navegacion_inventario.png`: Validación visual del catálogo cargado y elementos UI.
-  - `03_producto_agregado.png`: Validación visual del botón "Remove" y contador del carrito en "1".
-  - `04_producto_en_carrito.png`: Validación visual del artículo dentro de `/cart.html`.
+## Cómo Interpretar los Reportes Generados
 
+Tras cada ejecución se producen tres fuentes complementarias de diagnóstico:
 
+### 1. Reporte Visual HTML (`reports/reporte.html`)
+Abrí el archivo `reports/reporte.html` en cualquier navegador web. El archivo es **autocontenido** (`--self-contained-html`), por lo que puede compartirse o descargarse sin perder estilos ni imágenes.
 
+* **Encabezado y Resumen (Summary):** Muestra fecha/hora de ejecución, versión de Python/Pytest y totales de pruebas ejecutadas (`Passed`, `Failed`, `Skipped`, `Errors`) junto con el tiempo total.
+* **Filtros de Estado:** Permiten ocultar o mostrar rápidamente solo las pruebas `Failed` o `Passed` mediante casillas de verificación.
+* **Tabla de Resultados:** Cada fila muestra:
+  * **Result:** Estado en color verde (`Passed`) o rojo (`Failed`).
+  * **Test:** Ruta completa del archivo, clase, método y parámetro ejecutado (por ejemplo, `[usuario_bloqueado]` o `[sauce_labs_backpack]`).
+  * **Duration:** Tiempo exacto de ejecución individual.
+  * **Links / Detalle desplegable:** Al hacer clic en una fila se despliega el detalle paso a paso con los **logs capturados** (`Captured log setup/call/teardown`), el **traceback** en caso de error y, para fallos de UI, la **captura de pantalla embebida** directamente en el reporte.
+
+### 2. Capturas de Pantalla Automáticas ante Fallos (`reports/screenshots/`)
+* Cuando cualquier prueba de UI falla (ya sea en `setup` o en `call`), el hook `pytest_runtest_makereport` de `conftest.py` toma una captura automáticamente.
+* El archivo se guarda con un nombre descriptivo que identifica exactamente qué falló y cuándo:
+  `reports/screenshots/FAIL_<nombre_del_test>_<YYYY-MM-DD_HH-MM-SS>.png`
+* La misma imagen queda incrustada en base64 dentro del bloque de la prueba fallida en `reports/reporte.html`.
+
+### 3. Archivo de Logs Detallado (`logs/execution.log`)
+* Registra cronológicamente cada acción ejecutada por los Page Objects, el WebDriver y el cliente REST con el formato:
+  `YYYY-MM-DD HH:MM:SS | NIVEL    | automation.<modulo> | Mensaje`
+* Permite rastrear rápidamente el último paso ejecutado antes de una falla (URL visitada, producto interactuado, código HTTP y tiempo de respuesta de cada endpoint).
+
+### 4. Reportes en CI/CD (GitHub Actions)
+* En cada `push` o `pull_request` se ejecuta automáticamente el workflow `.github/workflows/tests.yml` en modo headless.
+* Al finalizar (incluso si alguna prueba falla), el workflow publica el artefacto **`test-reports-and-logs`** en la pestaña **Actions** del repositorio, conteniendo `reports/reporte.html`, `reports/screenshots/` y `logs/execution.log`.
+
+---
+
+## Flujo de Trabajo con Git
+
+El desarrollo se estructuró mediante ramas por funcionalidad fusionadas hacia `main` conservando el historial de merges:
+
+* `feature/logging-and-reporting`: Logging centralizado, fixture `driver` aislada (`scope="function"`), soporte `--headless` y hook de capturas automáticas en reporte HTML.
+* `feature/pom-and-ui-tests`: Arquitectura Page Object Model (`pages/`), datos externos JSON/CSV (`data/`) y suite de 18 pruebas UI.
+* `feature/api-tests`: Cliente REST (`utils/api_client.py`) y suite de 7 pruebas sobre Restful-Booker incluyendo encadenamiento CRUD.
+* `feature/ci-cd-and-docs`: Workflow de GitHub Actions y documentación final.
