@@ -8,10 +8,12 @@ __pycache__/
 env/
 venv/
 
-# Pytest & Reports cache
+# Pytest, Reports & Logs generados en ejecución
 .pytest_cache/
 reports/*.html
 reports/assets/
+reports/screenshots/*.png
+logs/*.log
 
 # IDE files
 .vscode/
