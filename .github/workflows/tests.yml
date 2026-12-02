@@ -1,0 +1,51 @@
+name: Suite de Automatización (UI & API)
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  run-tests:
+    name: Ejecutar Pruebas Pytest (UI + API)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Verificar versión de Google Chrome
+        run: google-chrome --version
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Ejecutar suite completa de pruebas (UI headless + API)
+        env:
+          HEADLESS: "true"
+        run: pytest --headless
+
+      - name: Subir reporte HTML, capturas de fallos y logs como artefactos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-and-logs
+          path: |
+            reports/reporte.html
+            reports/screenshots/
+            logs/execution.log
+          retention-days: 14
+          if-no-files-found: warn
